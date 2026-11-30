@@ -164,7 +164,7 @@ fn background(image: Handle<Image>) -> impl Bundle + 'static {
             bottom: Val::Px(0.0),
             ..default()
         },
-        ImageNode { image, ..default() },
+        ImageNode::new(image).with_mode(NodeImageMode::Stretch),
         GlobalZIndex(-1),
     )
 }
