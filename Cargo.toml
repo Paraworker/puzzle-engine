@@ -3,13 +3,13 @@ members = ["crates/*"]
 resolver = "3"
 
 [workspace.dependencies]
-bevy = "0.20"
-bevy_tweening = "0.17"
-indexmap = { version = "2.13", features = ["serde"] }
-rfd = "0.17"
-ron = "0.12"
+bevy = "0.20.1"
+bevy_tweening = "0.17.0"
+indexmap = { version = "2.14.2", features = ["serde"] }
+rfd = "0.18.0"
+ron = "0.12.3"
 rulery = { path = "crates/rulery" }
-serde = { version = "1.0", features = ["derive"] }
-slint = "1.15"
-slint-build = "1.15"
-thiserror = "2.0"
+serde = { version = "1.0.229", features = ["derive"] }
+slint = "1.19.1"
+slint-build = "1.19.1"
+thiserror = "2.0.21"
