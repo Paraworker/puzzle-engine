@@ -7,12 +7,12 @@ readme = "README.md"
 description = "Editor for Rulery"
 
 [dependencies]
-rfd = "0.17"
-rulery = { path = "../rulery" }
-slint = "1.15"
+rfd.workspace = true
+rulery.workspace = true
+slint.workspace = true
 
 [build-dependencies]
-slint-build = "1.15"
+slint-build.workspace = true
 
 [package.metadata.bundle]
 name = "Rulery Editor"
