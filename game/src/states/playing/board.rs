@@ -1,7 +1,7 @@
 use crate::{
     assets::GameAssets,
     states::playing::{
-        PlayingMarker, TileEnter, TileOut, TileRelease,
+        PlayingMarker, TileEnter, TileOut, TileRelease, WorldDrag, WorldPress,
         session::TileIndex,
         tile::{Tile, TileEntities},
     },
@@ -28,6 +28,18 @@ pub fn spawn_board(
         msg.write(TileRelease(on_release.event_target(), on_release.button));
     }
 
+    // A press that lands on the board or a piece (rather than on a UI node, which would
+    // intercept the pointer). Used to cancel a move/placement with right-click.
+    fn on_world_press(on_press: On<Pointer<Press>>, mut msg: MessageWriter<WorldPress>) {
+        msg.write(WorldPress(on_press.button));
+    }
+
+    // A drag that starts on the board or a piece. Used to orbit the camera; drags
+    // that start on a UI node target the node instead, so they never reach here.
+    fn on_world_drag(on_drag: On<Pointer<Drag>>, mut msg: MessageWriter<WorldDrag>) {
+        msg.write(WorldDrag(on_drag.delta));
+    }
+
     let mut tiles = TileIndex::new();
 
     // Spawn board root
@@ -37,6 +49,8 @@ pub fn spawn_board(
             GlobalTransform::default(),
             PlayingMarker,
         ))
+        .observe(on_world_press)
+        .observe(on_world_drag)
         .id();
 
     // Spawn tiles transform

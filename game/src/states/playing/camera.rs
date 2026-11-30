@@ -1,4 +1,31 @@
-use bevy::prelude::*;
+use super::phases::GamePhase;
+use bevy::{
+    input::mouse::MouseWheel,
+    picking::{hover::HoverMap, pointer::PointerId},
+    prelude::*,
+};
+
+/// Consumes wheel input over the HUD without zooming the world behind it.
+pub fn zoom_on_scroll(
+    mut scroll: MessageReader<MouseWheel>,
+    hover_map: Res<HoverMap>,
+    nodes: Query<(), With<Node>>,
+    next_phase: Res<NextState<GamePhase>>,
+    mut cameras: Query<(&mut Transform, &mut PlayingCamera)>,
+) {
+    let over_ui = hover_map
+        .get(&PointerId::Mouse)
+        .is_some_and(|hits| hits.keys().any(|&entity| nodes.contains(entity)));
+    for event in scroll.read() {
+        if over_ui || matches!(*next_phase, NextState::Pending(_)) {
+            continue;
+        }
+        for (mut transform, mut camera) in &mut cameras {
+            camera.zoom(event.y);
+            *transform = camera.transform();
+        }
+    }
+}
 
 #[derive(Component)]
 pub struct PlayingCamera {
