@@ -7,8 +7,8 @@ readme = "README.md"
 description = "A customizable rule-based puzzle game"
 
 [dependencies]
-bevy = "0.18"
-bevy_tweening = "0.15"
+bevy = "0.20"
+bevy_tweening = "0.17"
 indexmap = { version = "2.13", features = ["serde"] }
 ron = "0.12"
 rulery = { path = "../rulery" }

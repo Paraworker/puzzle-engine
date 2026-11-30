@@ -255,7 +255,7 @@ pub fn place_new_piece(
     color: PieceColor,
     pos: Pos,
 ) -> Result<(), GameError> {
-    fn on_piece_pressed(on_press: On<Pointer<Press>>, mut msg: MessageWriter<PiecePress>) {
+    fn on_piece_pressed(on_press: On<PointerPress>, mut msg: MessageWriter<PiecePress>) {
         msg.write(PiecePress(on_press.event_target(), on_press.button));
     }
 

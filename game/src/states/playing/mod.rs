@@ -9,7 +9,7 @@ use crate::{
             phases::GamePhasePlugin,
             piece::place_new_piece,
             session::{GameSession, PlacedPieceIndex, player::Players, turn::TurnController},
-            ui::{TopPanelText, handle_stock_button, setup_ui, update_buttons, update_top_panel},
+            ui::{TopPanelText, setup_ui, update_buttons, update_top_panel},
         },
     },
 };
@@ -38,8 +38,7 @@ impl Plugin for PlayingPlugin {
             .add_systems(OnExit(AppState::Playing), on_exit)
             .add_systems(
                 Update,
-                (update_top_panel, update_buttons, handle_stock_button)
-                    .run_if(in_state(AppState::Playing)),
+                (update_top_panel, update_buttons).run_if(in_state(AppState::Playing)),
             );
     }
 }
@@ -81,7 +80,7 @@ fn on_enter(
     // Light
     commands.spawn((
         PointLight {
-            shadows_enabled: true,
+            shadow_maps_enabled: true,
             intensity: 10_000_000.,
             range: 100.0,
             shadow_depth_bias: 0.2,
