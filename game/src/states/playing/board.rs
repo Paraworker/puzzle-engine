@@ -16,27 +16,27 @@ pub fn spawn_board(
     assets: &GameAssets,
     rules: &CheckedGameRules,
 ) -> (Entity, TileIndex) {
-    fn on_tile_enter(on_over: On<Pointer<Over>>, mut msg: MessageWriter<TileEnter>) {
+    fn on_tile_enter(on_over: On<PointerOver>, mut msg: MessageWriter<TileEnter>) {
         msg.write(TileEnter(on_over.event_target()));
     }
 
-    fn on_tile_out(on_out: On<Pointer<Out>>, mut msg: MessageWriter<TileOut>) {
+    fn on_tile_out(on_out: On<PointerOut>, mut msg: MessageWriter<TileOut>) {
         msg.write(TileOut(on_out.event_target()));
     }
 
-    fn on_tile_release(on_release: On<Pointer<Release>>, mut msg: MessageWriter<TileRelease>) {
+    fn on_tile_release(on_release: On<PointerRelease>, mut msg: MessageWriter<TileRelease>) {
         msg.write(TileRelease(on_release.event_target(), on_release.button));
     }
 
     // A press that lands on the board or a piece (rather than on a UI node, which would
     // intercept the pointer). Used to cancel a move/placement with right-click.
-    fn on_world_press(on_press: On<Pointer<Press>>, mut msg: MessageWriter<WorldPress>) {
+    fn on_world_press(on_press: On<PointerPress>, mut msg: MessageWriter<WorldPress>) {
         msg.write(WorldPress(on_press.button));
     }
 
     // A drag that starts on the board or a piece. Used to orbit the camera; drags
     // that start on a UI node target the node instead, so they never reach here.
-    fn on_world_drag(on_drag: On<Pointer<Drag>>, mut msg: MessageWriter<WorldDrag>) {
+    fn on_world_drag(on_drag: On<PointerDrag>, mut msg: MessageWriter<WorldDrag>) {
         msg.write(WorldDrag(on_drag.delta));
     }
 

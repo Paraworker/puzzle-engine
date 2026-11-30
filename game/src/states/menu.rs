@@ -1,5 +1,10 @@
 use crate::states::AppState;
-use bevy::prelude::*;
+use bevy::{
+    picking::hover::Hovered,
+    prelude::*,
+    ui::Pressed,
+    ui_widgets::{Activate, ActivateOnPress, Button},
+};
 
 const BUTTON_NORMAL: Color = Color::srgba(0.15, 0.15, 0.15, 0.6);
 const BUTTON_HOVERED: Color = Color::srgba(0.55, 0.55, 0.55, 0.6);
@@ -26,33 +31,32 @@ impl Plugin for MenuPlugin {
 struct MenuMarker;
 
 fn update(
-    mut interaction_query: Query<
-        (&Interaction, &mut BackgroundColor, &mut BorderColor),
-        (Changed<Interaction>, With<Button>),
+    mut buttons: Query<
+        (
+            &Hovered,
+            Has<Pressed>,
+            &mut BackgroundColor,
+            &mut BorderColor,
+        ),
+        With<Button>,
     >,
-    mut next_state: ResMut<NextState<AppState>>,
 ) {
-    if let NextState::Pending(_) = *next_state {
-        return;
+    for (hovered, pressed, mut color, mut border) in &mut buttons {
+        let (fill, edge) = if pressed {
+            (BUTTON_PRESSED, BUTTON_BORDER_PRESSED)
+        } else if hovered.get() {
+            (BUTTON_HOVERED, BUTTON_BORDER_HOVERED)
+        } else {
+            (BUTTON_NORMAL, BUTTON_BORDER_NORMAL)
+        };
+        *color = fill.into();
+        border.set_all(edge);
     }
+}
 
-    for (interaction, mut color, mut border_color) in &mut interaction_query {
-        match *interaction {
-            Interaction::Pressed => {
-                *color = BUTTON_PRESSED.into();
-                border_color.set_all(BUTTON_BORDER_PRESSED);
-
-                next_state.set(AppState::GameSetup);
-            }
-            Interaction::Hovered => {
-                *color = BUTTON_HOVERED.into();
-                border_color.set_all(BUTTON_BORDER_HOVERED);
-            }
-            Interaction::None => {
-                *color = BUTTON_NORMAL.into();
-                border_color.set_all(BUTTON_BORDER_NORMAL);
-            }
-        }
+fn on_activate(_: On<Activate>, mut next_state: ResMut<NextState<AppState>>) {
+    if matches!(*next_state, NextState::Unchanged) {
+        next_state.set(AppState::GameSetup);
     }
 }
 
@@ -87,7 +91,7 @@ fn on_enter(mut commands: Commands, asset_server: Res<AssetServer>) {
                     parent.spawn(spacer());
                     parent.spawn(logo(asset_server.load(LOGO_PATH)));
                     parent.spawn(spacer());
-                    parent.spawn(button("New Game"));
+                    parent.spawn(button("New Game")).observe(on_activate);
                     parent.spawn(spacer());
                 });
 
@@ -123,6 +127,8 @@ fn spacer() -> impl Bundle + 'static {
 fn button(text: impl Into<String>) -> impl Bundle + 'static {
     (
         Button,
+        ActivateOnPress,
+        Hovered::default(),
         Node {
             width: Val::Px(200.0),
             height: Val::Px(80.0),
@@ -137,7 +143,7 @@ fn button(text: impl Into<String>) -> impl Bundle + 'static {
         children![(
             Text::new(text),
             TextFont {
-                font_size: 28.0,
+                font_size: FontSize::Px(28.0),
                 ..default()
             },
             TextColor(Color::srgb(0.9, 0.9, 0.9)),

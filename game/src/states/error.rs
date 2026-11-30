@@ -1,5 +1,10 @@
 use crate::{GameError, states::AppState};
-use bevy::prelude::*;
+use bevy::{
+    picking::hover::Hovered,
+    prelude::*,
+    ui::Pressed,
+    ui_widgets::{Activate, ActivateOnPress, Button},
+};
 
 const NORMAL_BUTTON: Color = Color::srgb(0.15, 0.15, 0.15);
 const HOVERED_BUTTON: Color = Color::srgb(0.25, 0.25, 0.25);
@@ -42,7 +47,7 @@ fn on_enter(mut commands: Commands, error: Res<CurrentError>) {
             parent.spawn(spacer());
             parent.spawn(label(error.0.to_string()));
             parent.spawn(spacer());
-            parent.spawn(button());
+            parent.spawn(button()).observe(on_activate);
             parent.spawn(spacer());
         });
 }
@@ -56,33 +61,32 @@ fn on_exit(mut commands: Commands, entities: Query<Entity, With<ErrorMarker>>) {
 }
 
 fn update(
-    mut next_state: ResMut<NextState<AppState>>,
-    mut interaction_query: Query<
-        (&Interaction, &mut BackgroundColor, &mut BorderColor),
-        (Changed<Interaction>, With<Button>),
+    mut buttons: Query<
+        (
+            &Hovered,
+            Has<Pressed>,
+            &mut BackgroundColor,
+            &mut BorderColor,
+        ),
+        With<Button>,
     >,
 ) {
-    if let NextState::Pending(_) = *next_state {
-        return;
+    for (hovered, pressed, mut color, mut border) in &mut buttons {
+        let (fill, edge) = if pressed {
+            (PRESSED_BUTTON, Color::WHITE)
+        } else if hovered.get() {
+            (HOVERED_BUTTON, Color::WHITE)
+        } else {
+            (NORMAL_BUTTON, Color::BLACK)
+        };
+        *color = fill.into();
+        border.set_all(edge);
     }
+}
 
-    for (interaction, mut color, mut border_color) in &mut interaction_query {
-        match *interaction {
-            Interaction::Pressed => {
-                *color = PRESSED_BUTTON.into();
-                border_color.set_all(Color::WHITE);
-
-                next_state.set(AppState::Menu);
-            }
-            Interaction::Hovered => {
-                *color = HOVERED_BUTTON.into();
-                border_color.set_all(Color::WHITE);
-            }
-            Interaction::None => {
-                *color = NORMAL_BUTTON.into();
-                border_color.set_all(Color::BLACK);
-            }
-        }
+fn on_activate(_: On<Activate>, mut next_state: ResMut<NextState<AppState>>) {
+    if matches!(*next_state, NextState::Unchanged) {
+        next_state.set(AppState::Menu);
     }
 }
 
@@ -97,7 +101,7 @@ fn label(err_msg: impl Into<String>) -> impl Bundle + 'static {
         children![(
             Text::new(err_msg),
             TextFont {
-                font_size: 18.0,
+                font_size: FontSize::Px(18.0),
                 ..default()
             },
             TextColor(Color::srgb(0.9, 0.9, 0.9)),
@@ -115,6 +119,8 @@ fn spacer() -> impl Bundle + 'static {
 fn button() -> impl Bundle + 'static {
     (
         Button,
+        ActivateOnPress,
+        Hovered::default(),
         Node {
             width: Val::Px(250.0),
             height: Val::Px(80.0),
@@ -129,7 +135,7 @@ fn button() -> impl Bundle + 'static {
         children![(
             Text::new("Back to Menu"),
             TextFont {
-                font_size: 28.0,
+                font_size: FontSize::Px(28.0),
                 ..default()
             },
             TextColor(Color::srgb(0.9, 0.9, 0.9)),

@@ -1,8 +1,8 @@
 use bevy::{
     asset::{Assets, Handle},
-    math::primitives::{Capsule3d, Cone, Cuboid, Cylinder, Sphere, Tetrahedron, Torus},
     mesh::Mesh,
     prelude::*,
+    shape::{Capsule3d, Cone, Cuboid, Cylinder, Sphere, Tetrahedron, Torus},
 };
 use rulery::{CheckedGameRules, piece::PieceModel};
 use std::collections::HashMap;

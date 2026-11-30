@@ -2,7 +2,12 @@ use crate::{
     settings::Settings,
     states::{AppState, error::CurrentError},
 };
-use bevy::prelude::*;
+use bevy::{
+    picking::hover::Hovered,
+    prelude::*,
+    ui::Pressed,
+    ui_widgets::{Activate, ActivateOnPress, Button},
+};
 use rulery::{CheckedGameRules, UncheckedGameRules};
 use std::ops::Deref;
 
@@ -71,7 +76,7 @@ fn on_enter(
             parent.spawn(spacer());
             parent.spawn(label(format!("Loaded Rules: {}", checked.name()), 50.0));
             parent.spawn(spacer());
-            parent.spawn(button("Ready!"));
+            parent.spawn(button("Ready!")).observe(on_activate);
             parent.spawn(spacer());
         });
 
@@ -85,33 +90,32 @@ fn on_exit(mut commands: Commands, entities: Query<Entity, With<GameSetupMarker>
 }
 
 fn update(
-    mut next_state: ResMut<NextState<AppState>>,
-    mut interaction_query: Query<
-        (&Interaction, &mut BackgroundColor, &mut BorderColor),
-        (Changed<Interaction>, With<Button>),
+    mut buttons: Query<
+        (
+            &Hovered,
+            Has<Pressed>,
+            &mut BackgroundColor,
+            &mut BorderColor,
+        ),
+        With<Button>,
     >,
 ) {
-    if let NextState::Pending(_) = *next_state {
-        return;
+    for (hovered, pressed, mut color, mut border) in &mut buttons {
+        let (fill, edge) = if pressed {
+            (PRESSED_BUTTON, Color::WHITE)
+        } else if hovered.get() {
+            (HOVERED_BUTTON, Color::WHITE)
+        } else {
+            (NORMAL_BUTTON, Color::BLACK)
+        };
+        *color = fill.into();
+        border.set_all(edge);
     }
+}
 
-    for (interaction, mut color, mut border_color) in &mut interaction_query {
-        match *interaction {
-            Interaction::Pressed => {
-                *color = PRESSED_BUTTON.into();
-                border_color.set_all(Color::WHITE);
-
-                next_state.set(AppState::Loading);
-            }
-            Interaction::Hovered => {
-                *color = HOVERED_BUTTON.into();
-                border_color.set_all(Color::WHITE);
-            }
-            Interaction::None => {
-                *color = NORMAL_BUTTON.into();
-                border_color.set_all(Color::BLACK);
-            }
-        }
+fn on_activate(_: On<Activate>, mut next_state: ResMut<NextState<AppState>>) {
+    if matches!(*next_state, NextState::Unchanged) {
+        next_state.set(AppState::Loading);
     }
 }
 
@@ -120,7 +124,7 @@ fn label(text: impl Into<String>, font_size: f32) -> impl Bundle + 'static {
         Node::default(),
         Text::new(text),
         TextFont {
-            font_size,
+            font_size: FontSize::Px(font_size),
             ..default()
         },
         TextColor(Color::srgb(0.9, 0.9, 0.9)),
@@ -137,6 +141,8 @@ fn spacer() -> impl Bundle + 'static {
 fn button(text: impl Into<String>) -> impl Bundle + 'static {
     (
         Button,
+        ActivateOnPress,
+        Hovered::default(),
         Node {
             width: Val::Px(200.0),
             height: Val::Px(80.0),
@@ -151,7 +157,7 @@ fn button(text: impl Into<String>) -> impl Bundle + 'static {
         children![(
             Text::new(text),
             TextFont {
-                font_size: 28.0,
+                font_size: FontSize::Px(28.0),
                 ..default()
             },
             TextColor(Color::srgb(0.9, 0.9, 0.9)),

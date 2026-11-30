@@ -7,7 +7,13 @@ use crate::states::{
         session::GameSession,
     },
 };
-use bevy::{input::mouse::MouseScrollUnit, prelude::*, text::LineBreak};
+use bevy::{
+    input::mouse::MouseScrollUnit,
+    picking::hover::Hovered,
+    prelude::*,
+    ui::{InteractionDisabled, Pressed},
+    ui_widgets::{Activate, ActivateOnPress, Button},
+};
 use rulery::piece::PieceModel;
 
 const TEXT_COLOR: Color = Color::srgb(0.9, 0.9, 0.9);
@@ -73,7 +79,7 @@ pub fn setup_ui(mut commands: Commands, rules: Res<LoadedRules>) {
             TopPanelLabel,
             Text::new(""),
             TextFont {
-                font_size: 24.0,
+                font_size: FontSize::Px(24.0),
                 ..default()
             },
             TextColor(TEXT_COLOR),
@@ -118,7 +124,7 @@ pub fn setup_ui(mut commands: Commands, rules: Res<LoadedRules>) {
 }
 
 fn scroll_stock_panel(
-    mut event: On<Pointer<Scroll>>,
+    mut event: On<PointerScroll>,
     mut panels: Query<(&mut ScrollPosition, &ComputedNode)>,
 ) {
     let Ok((mut position, computed)) = panels.get_mut(event.entity) else {
@@ -149,9 +155,9 @@ fn spawn_row(panel: &mut ChildSpawnerCommands, header: &str, row: Row, models: &
         .with_children(|line| {
             line.spawn((
                 Text::new(header),
-                TextLayout::new_with_linebreak(LineBreak::NoWrap),
+                TextLayout::no_wrap(),
                 TextFont {
-                    font_size: 18.0,
+                    font_size: FontSize::Px(18.0),
                     ..default()
                 },
                 TextColor(TEXT_COLOR),
@@ -171,9 +177,9 @@ fn spawn_row(panel: &mut ChildSpawnerCommands, header: &str, row: Row, models: &
                 let count = (
                     PieceCount { row, model },
                     Text::new(""),
-                    TextLayout::new_with_linebreak(LineBreak::NoWrap),
+                    TextLayout::no_wrap(),
                     TextFont {
-                        font_size: 18.0,
+                        font_size: FontSize::Px(18.0),
                         ..default()
                     },
                     TextColor(TEXT_COLOR),
@@ -184,12 +190,15 @@ fn spawn_row(panel: &mut ChildSpawnerCommands, header: &str, row: Row, models: &
                     Row::Stock => {
                         line.spawn((
                             Button,
+                            ActivateOnPress,
+                            Hovered::default(),
                             StockButton { model },
                             entry,
                             BorderColor::all(BORDER_NORMAL),
                             BackgroundColor(BTN_NORMAL),
                             children![count],
-                        ));
+                        ))
+                        .observe(handle_stock_button);
                     }
                     // "Captured" entries are read-only.
                     Row::Captured => {
@@ -217,13 +226,17 @@ pub fn update_top_panel(text: Res<TopPanelText>, mut query: Query<&mut Text, Wit
 /// Refreshes every count label and stock-button appearance for the player whose
 /// turn it currently is.
 pub fn update_buttons(
+    mut commands: Commands,
     session: Res<GameSession>,
     phase: Res<State<GamePhase>>,
     next_state: Res<NextState<AppState>>,
     mut labels: Query<(&PieceCount, &mut Text)>,
     mut buttons: Query<(
+        Entity,
         &StockButton,
-        &Interaction,
+        &Hovered,
+        Has<Pressed>,
+        Has<InteractionDisabled>,
         &mut BackgroundColor,
         &mut BorderColor,
     )>,
@@ -245,17 +258,26 @@ pub fn update_buttons(
     let selecting =
         matches!(phase.get(), GamePhase::Selecting) && matches!(*next_state, NextState::Unchanged);
 
-    for (button, interaction, mut bg, mut border) in &mut buttons {
+    for (entity, button, hovered, pressed, disabled, mut bg, mut border) in &mut buttons {
         let enabled = selecting && !player.piece(button.model).stock().is_depleted();
+
+        if enabled && disabled {
+            commands.entity(entity).remove::<InteractionDisabled>();
+        } else if !enabled && !disabled {
+            commands
+                .entity(entity)
+                .insert(InteractionDisabled)
+                .remove::<Pressed>();
+        }
 
         let (fill, edge) = if !enabled {
             (BTN_DISABLED, BORDER_NORMAL)
+        } else if pressed {
+            (BTN_PRESSED, BORDER_HOVERED)
+        } else if hovered.get() {
+            (BTN_HOVERED, BORDER_HOVERED)
         } else {
-            match interaction {
-                Interaction::Pressed => (BTN_PRESSED, BORDER_HOVERED),
-                Interaction::Hovered => (BTN_HOVERED, BORDER_HOVERED),
-                Interaction::None => (BTN_NORMAL, BORDER_NORMAL),
-            }
+            (BTN_NORMAL, BORDER_NORMAL)
         };
 
         *bg = fill.into();
@@ -264,13 +286,14 @@ pub fn update_buttons(
 }
 
 /// Starts placing a piece when its in-stock button is clicked.
-pub fn handle_stock_button(
+fn handle_stock_button(
+    activation: On<Activate>,
     mut commands: Commands,
     session: Res<GameSession>,
     phase: Res<State<GamePhase>>,
     next_state: Res<NextState<AppState>>,
     mut next_phase: ResMut<NextState<GamePhase>>,
-    buttons: Query<(&StockButton, &Interaction), Changed<Interaction>>,
+    buttons: Query<&StockButton>,
 ) {
     // Pieces can only be placed from the selecting phase.
     if !matches!(phase.get(), GamePhase::Selecting) || !matches!(*next_state, NextState::Unchanged)
@@ -285,16 +308,10 @@ pub fn handle_stock_button(
 
     let (color, player) = session.players.get_by_index(session.turn.current_player());
 
-    for (button, interaction) in &buttons {
-        if *interaction != Interaction::Pressed {
-            continue;
-        }
-
-        if player.piece(button.model).stock().is_depleted() {
-            continue;
-        }
-
+    let Ok(button) = buttons.get(activation.entity) else {
+        return;
+    };
+    if !player.piece(button.model).stock().is_depleted() {
         start_place_piece(&mut commands, &mut next_phase, button.model, color);
-        break;
     }
 }
