@@ -24,7 +24,7 @@ fn on_startup(
 ) {
     // Load setting
     commands.insert_resource(
-        Settings::load("game/settings.ron").expect("Failed to load settings file!"),
+        Settings::load("crates/game/settings.ron").expect("Failed to load settings file!"),
     );
 
     // Load assets

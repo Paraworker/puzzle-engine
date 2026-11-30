@@ -1,0 +1,16 @@
+[package]
+name = "crazy-puzzle"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+readme = "README.md"
+description = "A customizable rule-based puzzle game"
+
+[dependencies]
+bevy.workspace = true
+bevy_tweening.workspace = true
+indexmap.workspace = true
+ron.workspace = true
+rulery.workspace = true
+serde.workspace = true
+thiserror.workspace = true
