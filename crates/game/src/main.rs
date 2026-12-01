@@ -1,13 +1,11 @@
 use crate::states::AppStatePlugin;
 use bevy::prelude::*;
 use bevy_tweening::TweeningPlugin;
-use ron::de::SpannedError;
 use rulery::{RulesError, pos::Pos};
 use thiserror::Error;
 
 mod assets;
 mod expr_contexts;
-mod settings;
 mod states;
 
 #[derive(Debug, Error)]
@@ -22,10 +20,6 @@ pub enum GameError {
     NoPieceAtPos(Pos),
     #[error("rules error: {0}")]
     Rules(#[from] RulesError),
-    #[error("config format error: {0}")]
-    ConfigFormat(#[from] SpannedError),
-    #[error("io error: {0}")]
-    Io(#[from] std::io::Error),
 }
 
 fn new_window_plugin() -> WindowPlugin {
