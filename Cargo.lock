@@ -2744,9 +2744,8 @@ dependencies = [
  "bevy",
  "bevy_tweening",
  "indexmap",
- "ron",
+ "rfd",
  "rulery",
- "serde",
  "thiserror 2.0.21",
 ]
 

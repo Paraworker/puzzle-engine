@@ -1,4 +1,4 @@
-use crate::{assets::GameAssets, settings::Settings, states::AppState};
+use crate::{assets::GameAssets, states::AppState};
 use bevy::{
     app::{App, Plugin, Startup},
     asset::Assets,
@@ -22,11 +22,6 @@ fn on_startup(
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut next_state: ResMut<NextState<AppState>>,
 ) {
-    // Load setting
-    commands.insert_resource(
-        Settings::load("crates/game/settings.ron").expect("Failed to load settings file!"),
-    );
-
     // Load assets
     commands.insert_resource(GameAssets::new(&mut materials, &mut meshes));
 
